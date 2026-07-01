@@ -16,6 +16,8 @@ en:
       unauthorized: You are not authorized to perform this action
     reset_with_sample_data:
       success: Your account has been reset and sample data is being prepared. You’ll see demo data shortly.
+    reset_transactions:
+      success: Your transactions are being deleted in the background. Your accounts and categories have been kept.
     roles:
       admin: Admin
       member: Member

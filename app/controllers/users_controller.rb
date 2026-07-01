@@ -1,6 +1,6 @@
 class UsersController < ApplicationController
   before_action :set_user
-  before_action :ensure_admin, only: %i[reset reset_with_sample_data]
+  before_action :ensure_admin, only: %i[reset reset_with_sample_data reset_transactions]
 
   def resend_confirmation_email
     if @user.resend_confirmation_email
@@ -53,6 +53,13 @@ class UsersController < ApplicationController
 
   def reset_with_sample_data
     FamilyResetJob.perform_later(Current.family, load_sample_data_for_email: @user.email)
+    redirect_to settings_profile_path, notice: t(".success")
+  end
+
+  def reset_transactions
+    # Delete only transactions, preserving accounts, categories, tags and merchants.
+    Current.family.entries.where(entryable_type: "Transaction").destroy_all
+    Current.family.sync_later
     redirect_to settings_profile_path, notice: t(".success")
   end
 

@@ -174,6 +174,9 @@ en:
         confirm_reset_with_sample_data:
           body: Are you sure you want to reset your account and load sample data? This will delete your existing data and replace it with demo data so you can explore Sure safely.
           title: Reset account and load sample data?
+        confirm_reset_transactions:
+          body: Are you sure you want to delete all your transactions? Your accounts, categories, merchants, and tags will be kept. This action cannot be undone.
+          title: Reset all transactions?
         confirm_remove_invitation:
           body: Are you sure you want to remove the invitation for %{email}?
           title: Remove Invitation
@@ -188,6 +191,8 @@ en:
         reset_account_warning: Resetting your account will delete all your accounts, categories, merchants, tags, and other data, but keep your user account intact.
         reset_account_with_sample_data: Reset and preload
         reset_account_with_sample_data_warning: Delete all your existing data and then load fresh sample data so you can explore with a pre-filled environment.
+        reset_transactions: Reset transactions
+        reset_transactions_warning: Delete all your transactions while keeping your accounts, categories, merchants, and tags intact.
         email: Email
         first_name: First Name
         group_form_input_placeholder: Enter group name
