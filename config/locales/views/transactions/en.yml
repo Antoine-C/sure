@@ -1,6 +1,26 @@
 ---
 en:
   transactions:
+    recurring_applications:
+      new:
+        title: "Apply recurring transactions"
+        empty: "You haven't set up any recurring transactions yet."
+        configure: "Set up recurring transactions"
+        no_accounts: "You need a manual account to add transactions to."
+        total:
+          one: "Total (1 transaction)"
+          other: "Total (%{count} transactions)"
+        account: "Account"
+        account_prompt: "Select an account"
+        date: "Date"
+        submit:
+          one: "Add 1 transaction"
+          other: "Add %{count} transactions"
+      create:
+        created:
+          one: "1 recurring transaction added"
+          other: "%{count} recurring transactions added"
+        invalid: "Select an account and set up at least one recurring transaction."
     bulk_updates:
       new:
         cancel: Cancel
@@ -172,6 +192,7 @@ en:
       import: Import
     index:
       title: "Transactions"
+      apply_recurring: "Apply recurring transactions"
       transaction: transaction
       transactions: transactions
       import: Import

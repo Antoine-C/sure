@@ -357,6 +357,7 @@ Rails.application.routes.draw do
   namespace :transactions do
     resource :bulk_deletion, only: :create
     resource :bulk_update, only: %i[new create]
+    resource :recurring_application, only: %i[new create]
     resource :categorize, only: %i[show create] do
       patch :assign_entry, on: :collection
       get :preview_rule, on: :collection
@@ -390,6 +391,7 @@ Rails.application.routes.draw do
       match :identify, via: [ :get, :post ]
       match :cleanup, via: [ :get, :post ]
       patch :update_settings
+      patch :update_templates
     end
 
     member do

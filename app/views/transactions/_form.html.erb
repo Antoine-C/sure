@@ -27,6 +27,7 @@
     <%= f.money_field :amount, 
       label: t(".amount"), 
       required: true,
+      inputmode: "decimal",
       container_class: "money-field-wrapper",
       amount_data: { transaction_form_target: "amount", action: "input->transaction-form#onAmountChange" },
       currency_data: { transaction_form_target: "currency", action: "change->transaction-form#onCurrencyChange" } %>

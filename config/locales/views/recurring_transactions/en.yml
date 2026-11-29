@@ -1,6 +1,17 @@
 ---
 en:
+  recurring_templates:
+    default_name: Recurring transaction
   recurring_transactions:
+    templates_saved: Recurring transactions saved
+    templates:
+      description: Set the expenses that happen every month. You can add them all at once from the Transactions page with "Apply recurring transactions".
+      category: Category
+      category_prompt: Select a category
+      amount: Amount
+      add: Add
+      remove: Remove
+      save: Save
     title: Recurring Transactions
     upcoming: Upcoming Recurring Transactions
     projected: Projected

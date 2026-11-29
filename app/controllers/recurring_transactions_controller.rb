@@ -2,11 +2,17 @@ class RecurringTransactionsController < ApplicationController
   layout "settings"
 
   def index
-    @recurring_transactions = Current.family.recurring_transactions
-                                    .accessible_by(Current.user)
-                                    .includes(:merchant)
-                                    .order(status: :asc, next_expected_date: :asc)
     @family = Current.family
+    @recurring_templates = @family.recurring_templates.includes(:category).ordered.to_a
+    @categories = @family.categories.alphabetically_by_hierarchy
+  end
+
+  def update_templates
+    RecurringTemplate.replace_for!(Current.family, recurring_template_rows)
+
+    redirect_to recurring_transactions_path, notice: t("recurring_transactions.templates_saved")
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to recurring_transactions_path, alert: e.record.errors.full_messages.to_sentence
   end
 
   def update_settings
@@ -70,6 +76,9 @@ class RecurringTransactionsController < ApplicationController
   end
 
   private
+    def recurring_template_rows
+      params.fetch(:recurring_templates, []).map { |row| row.permit(:amount, :category_id) }
+    end
 
     def recurring_settings_params
       { recurring_transactions_disabled: params[:recurring_transactions_disabled] == "true" }

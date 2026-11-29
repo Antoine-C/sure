@@ -1,0 +1,42 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title")) %>
+
+  <% dialog.with_body do %>
+    <% if @recurring_templates.empty? %>
+      <div class="space-y-4">
+        <p class="text-sm text-secondary"><%= t(".empty") %></p>
+        <%= render DS::Link.new(text: t(".configure"), href: recurring_transactions_path, variant: "outline", full_width: true, frame: :_top) %>
+      </div>
+    <% elsif @accounts.empty? %>
+      <p class="text-sm text-secondary"><%= t(".no_accounts") %></p>
+    <% else %>
+      <%= styled_form_with url: transactions_recurring_application_path, scope: :recurring_application, class: "space-y-4", data: { turbo_frame: "_top" } do |f| %>
+        <div class="bg-container-inset rounded-lg p-1">
+          <ul class="bg-container rounded-md shadow-border-xs divide-y divide-primary">
+            <% @recurring_templates.each do |template| %>
+              <li class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-1 h-3 rounded-xl shrink-0" style="background-color: <%= template.category&.color || Category::UNCATEGORIZED_COLOR %>"></span>
+                  <span class="text-primary truncate"><%= template.display_name %></span>
+                </span>
+                <span class="text-primary font-medium privacy-sensitive whitespace-nowrap"><%= template.amount_money.format %></span>
+              </li>
+            <% end %>
+          </ul>
+          <div class="flex items-center justify-between px-3 py-2 text-sm">
+            <span class="text-secondary"><%= t(".total", count: @recurring_templates.size) %></span>
+            <span class="text-primary font-medium privacy-sensitive"><%= Money.new(@recurring_templates.sum(&:amount), @recurring_templates.first.currency).format %></span>
+          </div>
+        </div>
+
+        <%= f.collection_select :account_id, @accounts, :id, :name,
+              { prompt: t(".account_prompt"), label: t(".account"), selected: @default_account_id, variant: :logo },
+              required: true %>
+
+        <%= f.date_field :date, label: t(".date"), value: Date.current, required: true, min: Entry.min_supported_date %>
+
+        <%= render DS::Button.new(text: t(".submit", count: @recurring_templates.size), type: :submit, full_width: true) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
