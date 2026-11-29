@@ -6,7 +6,7 @@ class Transactions::RecurringApplicationsControllerTest < ActionDispatch::Integr
     @family = families(:dylan_family)
     @account = accounts(:depository)
     @family.recurring_templates.create!(amount: 1200, currency: "USD", category: categories(:food_and_drink), position: 0)
-    @family.recurring_templates.create!(amount: 50, currency: "USD", position: 1)
+    @family.recurring_templates.create!(name: "Gym", amount: 50, currency: "USD", position: 1)
   end
 
   test "new shows a summary of the transactions to add" do
@@ -14,6 +14,7 @@ class Transactions::RecurringApplicationsControllerTest < ActionDispatch::Integr
 
     assert_response :success
     assert_select "li", text: /#{categories(:food_and_drink).name}/
+    assert_select "li", text: /Gym/
     assert_select "input[type='date'][name='recurring_application[date]']"
     assert_select "button[type='submit']", text: "Add 2 transactions"
   end

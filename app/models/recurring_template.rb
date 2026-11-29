@@ -10,6 +10,7 @@ class RecurringTemplate < ApplicationRecord
 
   validates :amount, numericality: { greater_than: 0 }
   validates :currency, presence: true
+  validates :name, length: { maximum: 255 }
   validate :category_belongs_to_family
 
   scope :ordered, -> { order(:position, :created_at) }
@@ -25,6 +26,7 @@ class RecurringTemplate < ApplicationRecord
                    .reject { |row| row[:amount].blank? }
                    .each_with_index do |row, index|
           family.recurring_templates.create!(
+            name: row[:name].to_s.strip.presence,
             amount: row[:amount],
             category_id: row[:category_id].presence,
             currency: family.currency,
@@ -59,7 +61,7 @@ class RecurringTemplate < ApplicationRecord
   end
 
   def display_name
-    category&.name || I18n.t("recurring_templates.default_name")
+    name.presence || category&.name || I18n.t("recurring_templates.default_name")
   end
 
   private

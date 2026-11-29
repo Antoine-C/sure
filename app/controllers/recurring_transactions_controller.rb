@@ -77,7 +77,7 @@ class RecurringTransactionsController < ApplicationController
 
   private
     def recurring_template_rows
-      params.fetch(:recurring_templates, []).map { |row| row.permit(:amount, :category_id) }
+      params.fetch(:recurring_templates, []).map { |row| row.permit(:name, :amount, :category_id) }
     end
 
     def recurring_settings_params

@@ -2,33 +2,51 @@
 
 <% money_currency = Money::Currency.new(currency) %>
 
-<div class="bg-container rounded-xl shadow-border-xs p-4 flex items-end gap-3" data-recurring-templates-target="box">
-  <div class="form-field grow min-w-0">
-    <div class="form-field__body">
-      <label class="form-field__label"><%= t("recurring_transactions.templates.category") %></label>
-      <%= select_tag "recurring_templates[][category_id]",
-            options_from_collection_for_select(categories, :id, :name_with_parent, template.category_id),
-            include_blank: t("recurring_transactions.templates.category_prompt"),
-            class: "form-field__input text-ellipsis",
-            "aria-label": t("recurring_transactions.templates.category") %>
-    </div>
-  </div>
-
-  <div class="form-field w-32 shrink-0">
-    <div class="form-field__body">
-      <label class="form-field__label"><%= t("recurring_transactions.templates.amount") %></label>
-      <div class="flex items-center gap-1">
-        <span class="text-subdued text-sm"><%= money_currency.symbol %></span>
-        <%= number_field_tag "recurring_templates[][amount]",
-              template.amount&.to_d&.positive? ? template.amount : nil,
-              class: "form-field__input text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-              placeholder: "0",
+<div class="bg-container rounded-xl shadow-border-xs p-4 flex items-start gap-3" data-recurring-templates-target="box">
+  <div class="grow min-w-0 space-y-2">
+    <div class="form-field">
+      <div class="form-field__body">
+        <label class="form-field__label"><%= t("recurring_transactions.templates.name") %></label>
+        <%= text_field_tag "recurring_templates[][name]",
+              template.name,
+              class: "form-field__input",
+              placeholder: template.category&.name || t("recurring_transactions.templates.name_placeholder"),
               autocomplete: "off",
-              inputmode: "decimal",
-              min: 0,
-              step: money_currency.step,
+              maxlength: 255,
               id: nil,
-              "aria-label": t("recurring_transactions.templates.amount") %>
+              "aria-label": t("recurring_transactions.templates.name") %>
+      </div>
+    </div>
+
+    <div class="flex items-end gap-2">
+      <div class="form-field grow min-w-0">
+        <div class="form-field__body">
+          <label class="form-field__label"><%= t("recurring_transactions.templates.category") %></label>
+          <%= select_tag "recurring_templates[][category_id]",
+                options_from_collection_for_select(categories, :id, :name_with_parent, template.category_id),
+                include_blank: t("recurring_transactions.templates.category_prompt"),
+                class: "form-field__input text-ellipsis",
+                "aria-label": t("recurring_transactions.templates.category") %>
+        </div>
+      </div>
+
+      <div class="form-field w-32 shrink-0">
+        <div class="form-field__body">
+          <label class="form-field__label"><%= t("recurring_transactions.templates.amount") %></label>
+          <div class="flex items-center gap-1">
+            <span class="text-subdued text-sm"><%= money_currency.symbol %></span>
+            <%= number_field_tag "recurring_templates[][amount]",
+                  template.amount&.to_d&.positive? ? template.amount : nil,
+                  class: "form-field__input text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
+                  placeholder: "0",
+                  autocomplete: "off",
+                  inputmode: "decimal",
+                  min: 0,
+                  step: money_currency.step,
+                  id: nil,
+                  "aria-label": t("recurring_transactions.templates.amount") %>
+          </div>
+        </div>
       </div>
     </div>
   </div>

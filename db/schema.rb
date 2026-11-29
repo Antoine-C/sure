@@ -1338,6 +1338,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
   create_table "recurring_templates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "family_id", null: false
     t.uuid "category_id"
+    t.string "name"
     t.decimal "amount", precision: 19, scale: 4, null: false
     t.string "currency", null: false
     t.integer "position", default: 0, null: false

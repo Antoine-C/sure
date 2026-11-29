@@ -8,7 +8,7 @@ export default class extends Controller {
     const fragment = this.templateTarget.content.cloneNode(true);
     this.listTarget.appendChild(fragment);
     const boxes = this.boxTargets;
-    boxes[boxes.length - 1].querySelector("select")?.focus();
+    boxes[boxes.length - 1].querySelector("input, select")?.focus();
   }
 
   remove(event) {

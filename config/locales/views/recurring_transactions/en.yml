@@ -6,6 +6,8 @@ en:
     templates_saved: Recurring transactions saved
     templates:
       description: Set the expenses that happen every month. You can add them all at once from the Transactions page with "Apply recurring transactions".
+      name: Name
+      name_placeholder: e.g. Rent
       category: Category
       category_prompt: Select a category
       amount: Amount
