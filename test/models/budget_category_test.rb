@@ -49,6 +49,15 @@ class BudgetCategoryTest < ActiveSupport::TestCase
     )
   end
 
+  test "Group.for sorts categories alphabetically, ignoring case and accents" do
+    names = [ "zebra", "Apple", "Éclair", "banana" ]
+    budget_categories = names.map do |name|
+      BudgetCategory.new(budget: @budget, category: Category.new(name: name, family: @family), currency: "USD")
+    end
+
+    assert_equal [ "Apple", "banana", "Éclair", "zebra" ], BudgetCategory::Group.for(budget_categories).map(&:name)
+  end
+
   test "subcategory with zero budget inherits from parent" do
     assert @subcategory_inheriting_bc.inherits_parent_budget?
     refute @subcategory_with_limit_bc.inherits_parent_budget?

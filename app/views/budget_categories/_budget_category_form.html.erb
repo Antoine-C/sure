@@ -19,6 +19,8 @@
           <%= f.number_field :budgeted_spending,
                             class: "form-field__input text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
                             placeholder: budget_category.subcategory? ? t("budget_categories.budget_category_form.shared_placeholder") : "0",
+                            value: (budget_category[:budgeted_spending].to_d.zero? ? nil : budget_category[:budgeted_spending]),
+                            inputmode: "decimal",
                             step: currency.step,
                             id: dom_id(budget_category, :budgeted_spending),
                             min: 0,

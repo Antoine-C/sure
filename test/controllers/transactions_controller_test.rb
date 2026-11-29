@@ -392,6 +392,27 @@ end
     assert_select "input[type='hidden'][name='entry[entryable_attributes][merchant_id]']"
   end
 
+  test "new preselects the account when only one manual account is available" do
+    @user.update!(default_account: nil)
+    account = @entry.account
+    @user.family.accounts.where.not(id: account.id).update_all(status: "disabled")
+
+    get new_transaction_url
+    assert_response :success
+    assert_select "input[type='hidden'][name='entry[account_id]'][value=?]", account.id
+  end
+
+  test "new does not preselect an account when several are available and no default is set" do
+    @user.update!(default_account: nil)
+    assert_operator @user.accessible_accounts.manual.active.count, :>, 1
+
+    get new_transaction_url
+    assert_response :success
+    assert_select "input[type='hidden'][name='entry[account_id]']" do |elements|
+      assert elements.first["value"].blank?
+    end
+  end
+
   test "new with invalid duplicate_entry_id renders empty form" do
     get new_transaction_url(duplicate_entry_id: -1)
     assert_response :success

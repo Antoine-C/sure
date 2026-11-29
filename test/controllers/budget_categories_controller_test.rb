@@ -51,6 +51,18 @@ class BudgetCategoriesControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "index renders budget inputs with a numeric keyboard and blank value when unset" do
+    @water_budget_category.update!(budgeted_spending: 0)
+
+    get budget_budget_categories_path(@budget)
+
+    assert_response :success
+    assert_select "##{dom_id(@water_budget_category, :budgeted_spending)}[inputmode='decimal']" do |inputs|
+      assert_nil inputs.first["value"]
+    end
+    assert_select "##{dom_id(@electric_budget_category, :budgeted_spending)}[value='100.0']"
+  end
+
   test "index marks budget form values as privacy-sensitive" do
     parent_form_selector = "##{dom_id(@parent_budget_category, :form)}"
     uncategorized_form_selector = "##{dom_id(@budget, :uncategorized_budget_category_form)}"
