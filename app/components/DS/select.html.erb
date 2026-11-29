@@ -44,6 +44,11 @@
         ) %>
       </div>
     <% end %>
+    <%# The check icon is rendered once in a template and only inside the
+        selected option; select_controller clones it on selection. Rendering
+        it in every option made long lists (merchants, categories) heavy. %>
+    <% check_icon = helpers.icon("check") %>
+    <template data-select-target="checkIcon"><%= check_icon %></template>
     <div data-list-filter-target="list" data-select-target="content" class="flex flex-col gap-0.5 max-h-64 overflow-auto"
           role="listbox" tabindex="-1">
       <% items.each do |item| %>
@@ -62,9 +67,7 @@
               data-value="<%= item[:value] %>"
               data-filter-name="<%= item[:label] %>">
 
-          <span class="check-icon <%= "hidden" unless is_selected %>">
-            <%= helpers.icon("check") %>
-          </span>
+          <span class="check-icon <%= "hidden" unless is_selected %>"><%= check_icon if is_selected %></span>
 
           <% case variant %>
           <% when :simple %>

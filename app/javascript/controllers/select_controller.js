@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { autoUpdate } from "@floating-ui/dom"
 
 export default class extends Controller {
-  static targets = ["button", "menu", "input", "content", "option"]
+  static targets = ["button", "menu", "input", "content", "option", "checkIcon"]
   static values = {
     menuPlacement: { type: String, default: "auto" },
     offset: { type: Number, default: 6 }
@@ -80,7 +80,12 @@ export default class extends Controller {
     selectedElement.setAttribute("tabindex", "0")
     selectedElement.classList.add("bg-container-inset")
     const selectedIcon = selectedElement.querySelector(".check-icon")
-    if (selectedIcon) selectedIcon.classList.remove("hidden")
+    if (selectedIcon) {
+      if (!selectedIcon.firstElementChild && this.hasCheckIconTarget) {
+        selectedIcon.appendChild(this.checkIconTarget.content.cloneNode(true))
+      }
+      selectedIcon.classList.remove("hidden")
+    }
 
     this.element.dispatchEvent(new CustomEvent("dropdown:select", {
       detail: { value, label },
