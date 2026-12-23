@@ -1,0 +1,12 @@
+---
+en:
+  activerecord:
+    errors:
+      models:
+        budget:
+          attributes:
+            start_date:
+              month_taken: "is in a month where another budget already starts"
+              out_of_range: "is outside the range budgets can cover"
+            end_date:
+              before_start_date: "must be on or after the start date"

@@ -10,7 +10,9 @@ class Budget < ApplicationRecord
   has_many :budget_categories, -> { includes(:category) }, dependent: :destroy
 
   validates :start_date, :end_date, presence: true
-  validates :start_date, :end_date, uniqueness: { scope: :family_id }
+  validate :end_date_not_before_start_date
+  # Budget URLs identify a budget by the month it starts in (e.g. "dec-2026")
+  validate :only_budget_starting_in_month, if: :start_date_changed?
 
   monetize :budgeted_spending, :expected_income, :allocated_spending,
            :actual_spending, :available_to_spend, :available_to_allocate,
@@ -21,15 +23,10 @@ class Budget < ApplicationRecord
       date.strftime(PARAM_DATE_FORMAT).downcase
     end
 
-    # Returns the URL param for the current active budget period, accounting
-    # for custom month starts (e.g. month_start_day = 25, today = May 22 →
-    # current period started April 25, so param is "apr-YYYY", not "may-YYYY").
+    # Returns the URL param for the budget covering today, or for the default
+    # cycle containing today when no budget covers it yet.
     def current_param(family)
-      if family.uses_custom_month_start?
-        date_to_param(family.custom_month_start_for(Date.current))
-      else
-        date_to_param(Date.current)
-      end
+      date_to_param(covering(family, Date.current)&.start_date || default_start_for(family, Date.current))
     end
 
     def param_to_date(param, family: nil)
@@ -52,34 +49,67 @@ class Budget < ApplicationRecord
         budget_start <= latest_valid_budget_start_date(family)
     end
 
+    def covering(family, date)
+      family.budgets.where("start_date <= :date AND end_date >= :date", date: date).order(start_date: :desc).first
+    end
+
+    def starting_in(family, date)
+      family.budgets.where(start_date: date.all_month).order(:start_date).first
+    end
+
+    def default_end_for(start_date)
+      start_date.next_month - 1.day
+    end
+
+    def default_start_for(family, date)
+      family.uses_custom_month_start? ? family.custom_month_start_for(date) : date.beginning_of_month
+    end
+
+    # The budget for the default cycle containing +start_date+. A stored budget
+    # keeps whatever period it was given; defaults only apply to new ones.
     def find_or_bootstrap(family, start_date:, user: nil)
-      return nil unless budget_date_valid?(start_date, family: family)
+      default_start = default_start_for(family, start_date)
+      existing = starting_in(family, default_start)
+      return nil unless existing || budget_date_valid?(start_date, family: family)
 
       Budget.transaction do
-        if family.uses_custom_month_start?
-          budget_start = family.custom_month_start_for(start_date)
-          budget_end = family.custom_month_end_for(start_date)
-        else
-          budget_start = start_date.beginning_of_month
-          budget_end = start_date.end_of_month
-        end
-
-        budget = Budget.find_or_create_by!(
-          family: family,
-          start_date: budget_start,
-          end_date: budget_end
-        ) do |b|
-          b.currency = family.currency
-        end
-
-        budget.current_user = user
-        budget.sync_budget_categories
-
-        budget
+        prepare(existing || create_default(family, default_start), user)
       end
     end
 
+    def find_or_bootstrap_current(family, user: nil)
+      budget = covering(family, Date.current)
+      return find_or_bootstrap(family, start_date: Date.current, user: user) unless budget
+
+      Budget.transaction { prepare(budget, user) }
+    end
+
     private
+      def prepare(budget, user)
+        budget.current_user = user
+        budget.sync_budget_categories
+        budget
+      end
+
+      def create_default(family, default_start)
+        start_date = default_start
+        previous = family.budgets.where("start_date < ?", default_start.beginning_of_month).order(start_date: :desc).first
+
+        # Don't overlap a previous budget that was extended: start the day after it
+        if previous && previous.end_date >= start_date
+          start_date = previous.end_date + 1.day
+          return previous if start_date > default_start.end_of_month
+        end
+
+        end_date = default_end_for(start_date)
+        following = family.budgets.where("start_date > ?", start_date).order(:start_date).first
+        end_date = [ end_date, following.start_date - 1.day ].min if following
+
+        family.budgets.find_or_create_by!(start_date: start_date, end_date: end_date) do |budget|
+          budget.currency = family.currency
+        end
+      end
+
       def oldest_valid_budget_date(family)
         if family.uses_custom_month_start?
           two_years_ago = family.custom_month_start_for(2.years.ago.to_date)
@@ -106,6 +136,23 @@ class Budget < ApplicationRecord
 
   def to_param
     self.class.date_to_param(start_date)
+  end
+
+  # Sets a custom period. Overlapping budgets that were never set up are only
+  # generated defaults, so they are dropped and regenerated on demand.
+  def change_period!(start_date:, end_date:)
+    Budget.transaction do
+      assign_attributes(start_date: start_date, end_date: end_date)
+
+      if self.start_date && self.end_date
+        others = family.budgets.where.not(id: id).where(budgeted_spending: nil)
+        others.where("start_date <= ? AND end_date >= ?", self.end_date, self.start_date)
+          .or(others.where(start_date: self.start_date.all_month))
+          .destroy_all
+      end
+
+      save!
+    end
   end
 
   def sync_budget_categories
@@ -143,7 +190,7 @@ class Budget < ApplicationRecord
   end
 
   def name
-    if family.uses_custom_month_start?
+    unless start_date == start_date.beginning_of_month && end_date == start_date.end_of_month
       I18n.t(
         "budgets.name.custom_range",
         start: I18n.l(start_date, format: :short),
@@ -197,26 +244,20 @@ class Budget < ApplicationRecord
   end
 
   def current?
-    if family.uses_custom_month_start?
-      current_period = family.current_custom_month_period
-      start_date == current_period.start_date && end_date == current_period.end_date
-    else
-      start_date == Date.current.beginning_of_month && end_date == Date.current.end_of_month
-    end
+    Date.current.between?(start_date, end_date)
   end
 
   def previous_budget_param
-    previous_date = start_date - 1.month
-    return nil unless self.class.budget_date_valid?(previous_date, family: family)
-
-    self.class.date_to_param(previous_date)
+    navigation_param(start_date.prev_month)
   end
 
   def next_budget_param
-    next_date = start_date + 1.month
-    return nil unless self.class.budget_date_valid?(next_date, family: family)
+    # Skip the months a long budget already covers
+    next_date = [ start_date.next_month.beginning_of_month, end_date + 1.day ].max
+    following = family.budgets.where("start_date >= ?", start_date.next_month.beginning_of_month).order(:start_date).first
+    next_date = [ next_date, following.start_date ].min if following
 
-    self.class.date_to_param(next_date)
+    navigation_param(next_date)
   end
 
   def to_donut_segments_json
@@ -327,6 +368,30 @@ class Budget < ApplicationRecord
   end
 
   private
+    def navigation_param(date)
+      param = self.class.date_to_param(date)
+      target = self.class.param_to_date(param, family: family)
+      return nil unless self.class.starting_in(family, date) || self.class.budget_date_valid?(target, family: family)
+
+      param
+    end
+
+    def end_date_not_before_start_date
+      return unless start_date && end_date && end_date < start_date
+
+      errors.add(:end_date, :before_start_date)
+    end
+
+    def only_budget_starting_in_month
+      return unless start_date && family
+
+      if family.budgets.where.not(id: id).where(start_date: start_date.all_month).exists?
+        errors.add(:start_date, :month_taken)
+      elsif persisted? && !self.class.budget_date_valid?(self.class.param_to_date(to_param, family: family), family: family)
+        errors.add(:start_date, :out_of_range)
+      end
+    end
+
     def income_statement
       @income_statement ||= family.income_statement(user: current_user)
     end

@@ -33,12 +33,14 @@
     </div>
 
     <div class="grid grid-cols-3 gap-2 text-sm text-center font-medium">
+      <% start_days = family.budgets.where(start_date: Date.new(year).all_year).pluck(:start_date).to_h { |d| [ d.month, d.day ] } %>
       <% Date::ABBR_MONTHNAMES.compact.each do |month_name| %>
         <% date = Date.strptime("#{month_name}-#{year}", "%b-%Y") %>
         <% param_key = Budget.date_to_param(date) %>
-        <% label = family.uses_custom_month_start? ? "#{month_name} #{family.month_start_day}" : month_name %>
+        <% start_day = start_days[date.month] || family.month_start_day %>
+        <% label = start_day == 1 ? month_name : "#{month_name} #{start_day}" %>
 
-        <% if Budget.budget_date_valid?(date, family: family) %>
+        <% if start_days.key?(date.month) || Budget.budget_date_valid?(Budget.param_to_date(param_key, family: family), family: family) %>
           <%= render DS::Link.new(
             variant: "ghost",
             text: label,

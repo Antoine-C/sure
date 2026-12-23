@@ -6,46 +6,35 @@ class BudgetsControllerTest < ActionDispatch::IntegrationTest
     @family = families(:dylan_family)
   end
 
-  # ===========================================================================
-  # update_period
-  # ===========================================================================
+  test "update_period saves a free start and end date" do
+    travel_to Date.new(2026, 12, 23) do
+      patch period_budget_path("dec-2026"), params: { budget: { start_date: "2026-12-21", end_date: "2027-01-25" } }
 
-  test "update_period changes family month_start_day" do
-    assert_equal 1, @family.month_start_day
+      budget = @family.budgets.find_by!(start_date: Date.new(2026, 12, 21))
+      assert_equal Date.new(2027, 1, 25), budget.end_date
+      assert_redirected_to edit_budget_path(budget)
 
-    patch update_period_budgets_path, params: { month_start_day: 15 }
-
-    assert_equal 15, @family.reload.month_start_day
-  end
-
-  test "update_period redirects to the edit page of the new current period budget" do
-    travel_to Date.new(2026, 5, 26) do
-      patch update_period_budgets_path, params: { month_start_day: 25 }
-
-      # After setting start day to 25, today (May 26) is inside the May 25 – Jun 24 period
-      new_budget = Budget.find_by(family: @family, start_date: Date.new(2026, 5, 25))
-      assert_not_nil new_budget
-      assert_redirected_to edit_budget_path(new_budget)
+      get budgets_path
+      assert_redirected_to budget_path("dec-2026")
     end
   end
 
-  test "update_period clamps out-of-range values" do
-    patch update_period_budgets_path, params: { month_start_day: 99 }
-    assert_equal 28, @family.reload.month_start_day
+  test "update_period rejects an end before the start" do
+    travel_to Date.new(2026, 12, 23) do
+      patch period_budget_path("dec-2026"), params: { budget: { start_date: "2026-12-21", end_date: "2026-12-01" } }
 
-    patch update_period_budgets_path, params: { month_start_day: 0 }
-    assert_equal 1, @family.reload.month_start_day
+      assert_redirected_to edit_budget_path("dec-2026")
+      assert flash[:alert].present?
+      assert_equal Date.new(2026, 12, 31), @family.budgets.find_by!(start_date: Date.new(2026, 12, 1)).end_date
+    end
   end
 
-  test "update_period to day 1 keeps standard calendar-month budget" do
-    @family.update!(month_start_day: 15)
+  test "edit page renders both period dates" do
+    travel_to Date.new(2026, 12, 23) do
+      get edit_budget_path("dec-2026")
 
-    travel_to Date.new(2026, 5, 10) do
-      patch update_period_budgets_path, params: { month_start_day: 1 }
-
-      new_budget = Budget.find_by(family: @family, start_date: Date.new(2026, 5, 1))
-      assert_not_nil new_budget
-      assert_redirected_to edit_budget_path(new_budget)
+      assert_select "input[type=date][name='budget[start_date]'][value='2026-12-01']"
+      assert_select "input[type=date][name='budget[end_date]'][value='2026-12-31']"
     end
   end
 end

@@ -14,31 +14,17 @@
       </p>
     </div>
 
-    <%# Period-start selector: lets users pick the day their budget cycle begins (e.g. salary day) %>
     <div class="mx-auto max-w-lg">
-      <div class="rounded-lg border border-primary bg-container p-4">
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <p class="text-sm font-medium text-primary"><%= t(".period_title") %></p>
-            <p class="text-xs text-secondary mt-0.5">
-              <%= l(@budget.start_date, format: :short) %> – <%= l(@budget.end_date, format: :short) %>
-            </p>
-          </div>
-
-          <%= form_with url: update_period_budgets_path, method: :patch, data: { controller: "auto-submit-form" } do |f| %>
-            <div class="flex items-center gap-2">
-              <label class="text-xs text-secondary whitespace-nowrap"><%= t(".period_starts_on") %></label>
-              <%= f.select :month_start_day,
-                  (1..28).map { |day| [localized_ordinal(day), day] },
-                  { selected: Current.family.month_start_day },
-                  {
-                    data: { auto_submit_form_target: "auto" },
-                    class: "text-sm border border-primary rounded-md px-2 py-1.5 bg-container text-primary cursor-pointer"
-                  } %>
-            </div>
-          <% end %>
+      <%= styled_form_with url: period_budget_path(@budget), scope: :budget, method: :patch, class: "space-y-3", data: { controller: "budget-period" } do |f| %>
+        <div class="grid grid-cols-2 gap-3">
+          <%= f.date_field :start_date, label: t(".period_starts_on"), value: @budget.start_date, required: true,
+                data: { budget_period_target: "start", action: "change->budget-period#fillEnd" } %>
+          <%= f.date_field :end_date, label: t(".period_ends_on"), value: @budget.end_date, min: @budget.start_date, required: true,
+                data: { budget_period_target: "end" } %>
         </div>
-      </div>
+
+        <%= render DS::Button.new(text: t(".save_period"), variant: "outline", type: "submit") %>
+      <% end %>
     </div>
 
     <div class="mx-auto max-w-lg">

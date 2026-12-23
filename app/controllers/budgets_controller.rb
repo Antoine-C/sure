@@ -1,5 +1,5 @@
 class BudgetsController < ApplicationController
-  before_action :set_budget, only: %i[show edit update copy_previous]
+  before_action :set_budget, only: %i[show edit update copy_previous update_period]
 
   def index
     redirect_to_current_month_budget
@@ -43,22 +43,20 @@ class BudgetsController < ApplicationController
   end
 
   def update_period
-    month_start_day = params[:month_start_day].to_i.clamp(1, 28)
-    Current.family.update!(month_start_day: month_start_day)
-
-    current_budget = Budget.find_or_bootstrap(Current.family, start_date: Date.current, user: Current.user)
-
-    if current_budget
-      redirect_to edit_budget_path(current_budget)
-    else
-      redirect_to budgets_path, alert: t("budgets.period_update_failed")
-    end
+    @budget.change_period!(**period_params.to_h.symbolize_keys)
+    redirect_to edit_budget_path(@budget)
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to edit_budget_path(params[:month_year]), alert: e.record.errors.full_messages.to_sentence
   end
 
   private
 
     def budget_create_params
       params.require(:budget).permit(:start_date)
+    end
+
+    def period_params
+      params.require(:budget).permit(:start_date, :end_date)
     end
 
     def budget_params
@@ -72,7 +70,7 @@ class BudgetsController < ApplicationController
     end
 
     def redirect_to_current_month_budget
-      current_budget = Budget.find_or_bootstrap(Current.family, start_date: Date.current, user: Current.user)
+      current_budget = Budget.find_or_bootstrap_current(Current.family, user: Current.user)
       redirect_to budget_path(current_budget)
     end
 end

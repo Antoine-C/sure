@@ -506,4 +506,54 @@ class BudgetTest < ActiveSupport::TestCase
     # Other Investments synthetic categories previously caused this to return 0
     assert spending >= 75, "Uncategorized actual spending should include the $75 transaction, got #{spending}"
   end
+
+  test "change_period! replaces unused overlapping budgets and the next one follows on" do
+    travel_to Date.new(2026, 12, 23) do
+      december = Budget.find_or_bootstrap(@family, start_date: Date.current)
+      stale = Budget.find_or_bootstrap(@family, start_date: Date.new(2027, 1, 1))
+
+      december.change_period!(start_date: Date.new(2026, 12, 21), end_date: Date.new(2027, 1, 25))
+
+      assert_not Budget.exists?(stale.id)
+      assert_equal "jan-2027", december.next_budget_param
+
+      january = Budget.find_or_bootstrap(@family, start_date: Date.new(2027, 1, 1))
+      assert_equal Date.new(2027, 1, 26), january.start_date
+      assert_equal Date.new(2027, 2, 25), january.end_date
+    end
+  end
+
+  test "change_period! keeps budgets that were set up" do
+    travel_to Date.new(2026, 12, 23) do
+      december = Budget.find_or_bootstrap(@family, start_date: Date.current)
+      january = Budget.find_or_bootstrap(@family, start_date: Date.new(2027, 1, 1))
+      january.update!(budgeted_spending: 100)
+
+      december.change_period!(start_date: Date.new(2026, 12, 21), end_date: Date.new(2027, 1, 25))
+
+      assert Budget.exists?(january.id)
+    end
+  end
+
+  test "a long budget covers the following month and navigation skips past it" do
+    travel_to Date.new(2026, 12, 23) do
+      december = Budget.find_or_bootstrap(@family, start_date: Date.current)
+      december.change_period!(start_date: Date.new(2026, 12, 1), end_date: Date.new(2027, 2, 10))
+
+      assert_equal december, Budget.find_or_bootstrap(@family, start_date: Date.new(2027, 1, 1))
+      assert_equal "feb-2027", december.next_budget_param
+    end
+  end
+
+  test "only one budget can start in a given month" do
+    travel_to Date.new(2026, 12, 23) do
+      november = Budget.find_or_bootstrap(@family, start_date: Date.new(2026, 11, 1))
+      november.update!(budgeted_spending: 100)
+      december = Budget.find_or_bootstrap(@family, start_date: Date.current)
+
+      assert_raises(ActiveRecord::RecordInvalid) do
+        december.change_period!(start_date: Date.new(2026, 11, 20), end_date: Date.new(2026, 12, 19))
+      end
+    end
+  end
 end
