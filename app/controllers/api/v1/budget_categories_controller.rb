@@ -3,8 +3,9 @@
 class Api::V1::BudgetCategoriesController < Api::V1::BaseController
   include Pagy::Backend
 
-  before_action :ensure_read_scope
-  before_action :set_budget_category, only: :show
+  before_action :ensure_read_scope, only: %i[index show]
+  before_action :ensure_write_scope, only: :update
+  before_action :set_budget_category, only: %i[show update]
 
   def index
     budget_categories_query = apply_filters(budget_categories_scope)
@@ -24,6 +25,22 @@ class Api::V1::BudgetCategoriesController < Api::V1::BaseController
     render :show
   end
 
+  def update
+    amount = BigDecimal(params.require(:budget_category).permit(:budgeted_spending)[:budgeted_spending].to_s, exception: false)
+
+    unless amount&.finite? && !amount.negative?
+      return render_json({ error: "validation_failed", message: "budgeted_spending must be a positive number or zero" }, status: :unprocessable_entity)
+    end
+
+    # Also keeps a parent category's total in step when this is a subcategory
+    @budget_category.update_budgeted_spending!(amount)
+    @budget_category = budget_categories_scope.find(@budget_category.id)
+
+    render :show
+  rescue ActiveRecord::RecordInvalid => e
+    render_json({ error: "validation_failed", message: e.record.errors.full_messages.to_sentence }, status: :unprocessable_entity)
+  end
+
   private
 
     def set_budget_category
@@ -34,6 +51,10 @@ class Api::V1::BudgetCategoriesController < Api::V1::BaseController
 
     def ensure_read_scope
       authorize_scope!(:read)
+    end
+
+    def ensure_write_scope
+      authorize_scope!(:write)
     end
 
     def budget_categories_scope

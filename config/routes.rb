@@ -497,8 +497,8 @@ Rails.application.routes.draw do
       # Production API endpoints
       resources :accounts, only: [ :index, :show ]
       resources :balances, only: [ :index, :show ]
-      resources :budgets, only: [ :index, :show ]
-      resources :budget_categories, only: [ :index, :show ]
+      resources :budgets, only: [ :index, :show, :create, :update ]
+      resources :budget_categories, only: [ :index, :show, :update ]
       resources :categories, only: [ :index, :show, :create ]
       resources :merchants, only: [ :index, :show ]
       resources :rules, only: [ :index, :show ]
